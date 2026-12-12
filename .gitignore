@@ -1,0 +1,19 @@
+# Thư viện cài bằng npm
+node_modules/
+
+# Cấu hình thật có token Telegram: chỉ giữ trên máy, không đưa lên GitHub
+cau-hinh.json
+
+# Dữ liệu sinh ra khi chạy
+.du-lieu-chay/
+nhat-ky/
+
+# File của trình soạn thảo và hệ điều hành
+.vs/
+.vscode/
+Thumbs.db
+.DS_Store
+
+# File nén
+*.zip
+*.rar

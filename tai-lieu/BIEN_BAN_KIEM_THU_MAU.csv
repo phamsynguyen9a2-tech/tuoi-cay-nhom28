@@ -1,0 +1,11 @@
+﻿Mã,Tình huống,Thao tác,Kết quả mong đợi,Kết quả thực tế,Đạt hoặc chưa đạt,Tên ảnh minh chứng
+TC01,Số đo,Đổi 50 phần trăm thành 30 phần trăm,Đồng hồ và biểu đồ cập nhật đúng,,,
+TC02,Tự động bật,Chọn Tự động rồi đặt 30 phần trăm,Bơm bật sau phản hồi,,,
+TC03,Giữ giữa hai ngưỡng,Đang tưới rồi tăng 50 phần trăm,Bơm giữ trạng thái bật,,,
+TC04,Tự động tắt,Tăng độ ẩm đến 65 phần trăm,Bơm tắt sau phản hồi,,,
+TC05,Điều khiển thủ công,Bật bơm ở 65 phần trăm,Chuyển thủ công và bơm bật,,,
+TC06,Telegram,Gửi start rồi status và pump_on vào bot,Bot trả lời và bơm phản ứng đúng,,,
+TC07,Cảnh báo khô,Từ 50 phần trăm giảm 15 phần trăm,Bot nhận cảnh báo đất rất khô,,,
+TC08,Quá thời gian,Thử giới hạn 10 giây trong mô phỏng,Bơm tắt và khóa tự động,,,
+TC09,Mất kết nối,Thử mất kết nối rồi kết nối lại,Báo mất kết nối và khôi phục đúng,,,
+TC10,Ghép nhóm,Chạy ESP32 Wokwi cùng broker và middleware,Hoàn thành luồng dữ liệu và điều khiển thật,,,

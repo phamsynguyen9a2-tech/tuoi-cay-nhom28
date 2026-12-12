@@ -1,0 +1,61 @@
+KẾT QUẢ KIỂM TRA BỘ DEMO QUANG TRÃI
+
+Phạm vi: phần ứng dụng phương án B. Mặc định là mô phỏng nội bộ.
+Môi trường kiểm tra: Node.js 24, Node-RED 5.0.8,
+FlowFuse Dashboard 1.33.0, trình duyệt Chromium trên Linux.
+
+1. KIỂM THỬ LOGIC TỰ ĐỘNG
+16/16 bài đạt (npm test):
+- Độ ẩm 30% bật bơm, 50% giữ trạng thái, 60% tắt bơm.
+- Mốc 35% không bật bơm khi đang tắt.
+- Thủ công không bị quy tắc tự động ghi đè.
+- Quá 5 phút: ngắt và khóa bảo vệ, không tự bật lại do đất vẫn khô.
+- Giới hạn thử 10 giây chỉ dùng trong mô phỏng.
+- Mất kết nối: báo trạng thái chưa xác định, khóa tưới nếu đang chạy.
+- Không đổi nguồn khi bơm đang bật hoặc lệnh còn chờ xác nhận.
+- Cảnh báo rất khô có chốt chống lặp.
+- Loại dữ liệu sai thiết bị, sai kiểu, ngoài khoảng, retained.
+- MQTT không tự chạy thêm quy tắc của tầng 3.
+- Chờ xác nhận chế độ trước lệnh bơm thủ công khi ghép MQTT.
+- ACK cũ hoặc retained không được xác nhận là lệnh mới thành công.
+- Telemetry không thay thế ACK của lệnh.
+- Không mở khóa bảo vệ khi bơm chưa được xác nhận tắt.
+- Bot giới hạn tài khoản được phép và yêu cầu /start.
+- Các lệnh status, pump_on, pump_off được kiểm thử với API giả lập.
+- Lệnh Telegram quá 60 giây bị bỏ qua; cảnh báo có nhãn mô phỏng.
+
+2. KIỂM THỬ MQTT QUA BROKER CỤC BỘ
+Đã dùng broker cục bộ và một client đóng vai thiết bị để kiểm tra:
+Telemetry → ứng dụng cập nhật độ ẩm.
+Yêu cầu chế độ → xác nhận chế độ.
+Lệnh bật/tắt bơm → phản hồi trạng thái đúng command_id.
+Chuyển về mô phỏng → ngắt client MQTT.
+Kết quả: đạt.
+
+3. KIỂM THỬ GIAO DIỆN CHẠY TRÊN NODE-RED
+Đã thao tác bằng trình duyệt thật:
+- Chuỗi 30% → 50% → 65% và kiểm tra trạng thái bơm.
+- Chuyển thủ công, bật bơm khi đất đủ ẩm.
+- Chờ thực tế 10 giây để kiểm tra ngắt và khóa bảo vệ.
+- Mở khóa, thử mất kết nối và khôi phục.
+- Bấm các bước trình diễn.
+- Tải nhật ký CSV.
+- Mở hướng dẫn sử dụng.
+- Kiểm tra khung desktop 1440 px và khung hẹp 390 px.
+Không ghi nhận lỗi JavaScript trong lượt kiểm tra.
+Ảnh GIAO_DIEN.png là ảnh chụp giao diện đã chạy, dữ liệu trong ảnh là mô phỏng.
+
+4. TELEGRAM THẬT
+Đã gọi getMe: API xác nhận token thuộc quangtrai_tuoicay28_bot.
+Chưa thực hiện gửi hoặc nhận tin trong cuộc trò chuyện thật của bạn.
+Khi mở demo: bấm Kết nối Telegram, đợi kết nối rồi gửi /start mới.
+Sau đó thử /status, /pump_on, /pump_off và cảnh báo 15%.
+
+5. NHỮNG PHẦN CẦN NHÓM TỰ NGHIỆM THU
+- Chạy file BAT trên máy Windows thực tế; môi trường kiểm tra ở đây là Linux.
+- Đường truyền ESP32 trên Wokwi → broker nhóm → ứng dụng.
+- Cơ chế tự ngắt bơm vật lý khi ESP32 mất mạng.
+- Rule engine của Nghĩa và giao thức xác nhận AUTO/MANUAL bổ sung.
+- Tin cảnh báo và lệnh điều khiển Telegram trong chat riêng/nhóm của bạn.
+- Đo thời gian toàn tuyến thực tế; không lấy RTT mô phỏng làm kết quả mạng thật.
+- Hoàn thiện biên bản kiểm thử có bằng chứng trước khi ghi đạt nghiệm thu nhóm.

@@ -1,0 +1,193 @@
+[
+  {
+    "id": "nghia-bo-sung",
+    "type": "tab",
+    "label": "Mẫu ghép chế độ với Quang Trãi",
+    "disabled": false,
+    "info": "Chỉ triển khai khi ghép nhóm. Thay thế khối tự động cũ, không chạy hai rule engine. Xem HUONG_DAN.html."
+  },
+  {
+    "id": "nghia-mqtt-config",
+    "type": "mqtt-broker",
+    "name": "Broker chung nhóm 28",
+    "broker": "broker.hivemq.com",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true
+  },
+  {
+    "id": "nghia-in-0",
+    "type": "mqtt in",
+    "z": "nghia-bo-sung",
+    "name": "Nhận số đo",
+    "topic": "n28/sensor/soil_moisture",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "nghia-mqtt-config",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 180,
+    "y": 110,
+    "wires": [
+      [
+        "nghia-rule"
+      ]
+    ]
+  },
+  {
+    "id": "nghia-in-1",
+    "type": "mqtt in",
+    "z": "nghia-bo-sung",
+    "name": "Nhận trạng thái bơm",
+    "topic": "n28/actuator/pump/status",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "nghia-mqtt-config",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 180,
+    "y": 180,
+    "wires": [
+      [
+        "nghia-rule"
+      ]
+    ]
+  },
+  {
+    "id": "nghia-in-2",
+    "type": "mqtt in",
+    "z": "nghia-bo-sung",
+    "name": "Nhận yêu cầu chế độ",
+    "topic": "n28/system/mode/command",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "nghia-mqtt-config",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 180,
+    "y": 250,
+    "wires": [
+      [
+        "nghia-rule"
+      ]
+    ]
+  },
+  {
+    "id": "nghia-tick",
+    "type": "inject",
+    "z": "nghia-bo-sung",
+    "name": "Kiểm tra bảo vệ mỗi giây",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "1",
+    "once": true,
+    "onceDelay": 1,
+    "payload": "",
+    "payloadType": "date",
+    "topic": "tick",
+    "x": 190,
+    "y": 320,
+    "wires": [
+      [
+        "nghia-rule"
+      ]
+    ]
+  },
+  {
+    "id": "nghia-rule",
+    "type": "function",
+    "z": "nghia-bo-sung",
+    "name": "Hai ngưỡng và chế độ thủ công",
+    "func": "// Dán vào Function node có 3 đầu ra: lệnh bơm, trạng thái chế độ, cảnh báo.\n// Luồng mẫu để GHÉP NHÓM, không chạy trong bản mô phỏng mặc định của Trãi.\n// Prefix n28 và dev_id cần khớp cấu hình cả nhóm.\nconst now = Date.now();\nconst prefix = 'n28';\nlet s = context.get('trangThai') || {mode:'MANUAL',pump:'OFF',since:null,lastSeen:0,moisture:null,locked:false,lastCommandAt:0};\nlet p = msg.payload;\nif (typeof p === 'string') { try { p=JSON.parse(p); } catch { return null; } }\nif (msg.retain === true) return null;\nconst command=[], status=[], alert=[];\nconst sendPump=(action,source)=>{\n command.push({topic:prefix+'/actuator/pump/command',payload:JSON.stringify({action,source,mode:s.mode,command_id:'nghia-'+now}),retain:false,qos:'0'});\n s.lastCommandAt=now;\n};\nconst updatePump=state=>{\n if(state==='ON' && s.pump!=='ON')s.since=now;\n if(state==='OFF')s.since=null;\n s.pump=state;\n};\nif (msg.topic===prefix+'/sensor/soil_moisture') {\n if(!p||p.dev_id!=='esp32_soil_01'||typeof p.moisture_pct!=='number'||!Number.isFinite(p.moisture_pct)||p.moisture_pct<0||p.moisture_pct>100||!['ON','OFF'].includes(p.pump_state))return null;\n s.lastSeen=now;s.moisture=p.moisture_pct;updatePump(p.pump_state);\n} else if (msg.topic===prefix+'/actuator/pump/status') {\n if(!p||!['ON','OFF'].includes(p.state))return null;\n if(p.dev_id&&p.dev_id!=='esp32_soil_01')return null;\n updatePump(p.state);\n} else if (msg.topic===prefix+'/system/mode/command') {\n if(!p||!['AUTO','MANUAL'].includes(p.mode))return null;\n if(p.mode==='AUTO'&&s.locked&&s.pump!=='OFF')return null;\n if(p.mode==='AUTO'&&s.pump==='OFF')s.locked=false;\n s.mode=p.mode;\n status.push({topic:prefix+'/system/mode/status',payload:JSON.stringify({mode:s.mode,command_id:p.command_id}),retain:false,qos:'0'});\n}\nconst fresh=s.lastSeen>0&&now-s.lastSeen<15000;\nif(s.pump==='ON'&&s.since!==null&&now-s.since>=300000&&!s.locked){\n s.locked=true;s.mode='MANUAL';sendPump('OFF','SAFETY');\n alert.push({topic:prefix+'/system/alert',payload:JSON.stringify({type:'PUMP_TIMEOUT',dev_id:'esp32_soil_01',msg:'Bơm chạy quá 5 phút'}),retain:false,qos:'0'});\n status.push({topic:prefix+'/system/mode/status',payload:JSON.stringify({mode:'MANUAL'}),retain:false,qos:'0'});\n}\nif(!fresh&&s.pump==='ON'&&!s.locked){\n s.locked=true;s.mode='MANUAL';sendPump('OFF','SAFETY');\n status.push({topic:prefix+'/system/mode/status',payload:JSON.stringify({mode:'MANUAL'}),retain:false,qos:'0'});\n}\nif(s.locked&&s.pump==='ON'&&now-s.lastCommandAt>=5000)sendPump('OFF','SAFETY');\nif(fresh&&s.mode==='AUTO'&&!s.locked&&now-s.lastCommandAt>=3000){\n if(s.moisture<35&&s.pump==='OFF')sendPump('ON','AUTO');\n else if(s.moisture>=60&&s.pump==='ON')sendPump('OFF','AUTO');\n}\ncontext.set('trangThai',s);\nnode.status({fill:fresh?'green':'yellow',shape:'dot',text:(s.mode==='AUTO'?'Tự động':'Thủ công')+(s.locked?' · khóa bảo vệ':'')});\nreturn [command.length?command:null,status.length?status:null,alert.length?alert:null];\n",
+    "outputs": 3,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 520,
+    "y": 190,
+    "wires": [
+      [
+        "nghia-out-command"
+      ],
+      [
+        "nghia-out-mode"
+      ],
+      [
+        "nghia-out-alert"
+      ]
+    ]
+  },
+  {
+    "id": "nghia-out-command",
+    "type": "mqtt out",
+    "z": "nghia-bo-sung",
+    "name": "Gửi lệnh bơm",
+    "topic": "",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "nghia-mqtt-config",
+    "x": 850,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "nghia-out-mode",
+    "type": "mqtt out",
+    "z": "nghia-bo-sung",
+    "name": "Xác nhận chế độ",
+    "topic": "",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "nghia-mqtt-config",
+    "x": 850,
+    "y": 190,
+    "wires": []
+  },
+  {
+    "id": "nghia-out-alert",
+    "type": "mqtt out",
+    "z": "nghia-bo-sung",
+    "name": "Gửi cảnh báo",
+    "topic": "",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "nghia-mqtt-config",
+    "x": 850,
+    "y": 260,
+    "wires": []
+  }
+]

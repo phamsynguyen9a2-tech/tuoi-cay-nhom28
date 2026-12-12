@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "author": "Phạm Sỹ Nguyên - Nhóm 28 IoT",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_soil",
+      "top": -97.3,
+      "left": -115.4,
+      "attrs": { "label": "Cảm biến Độ Ẩm Đất (SIG -> GPIO34)" }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay_pump",
+      "top": -80,
+      "left": 180,
+      "attrs": { "label": "Relay Máy Bơm (IN -> GPIO26)" }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servo_valve",
+      "top": 120,
+      "left": 180,
+      "attrs": { "label": "Van Xả Nước (PWM -> GPIO18)" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_mqtt",
+      "top": 140,
+      "left": -80,
+      "attrs": { "color": "green", "label": "MQTT Status (GPIO2)" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_mqtt",
+      "top": 180,
+      "left": -80,
+      "attrs": { "value": "220" }
+    }
+  ],
+  "connections": [
+    [ "esp:3V3", "pot_soil:VCC", "red", [ "v-20", "h-70" ] ],
+    [ "esp:GND.1", "pot_soil:GND", "black", [ "v-40", "h-110" ] ],
+    [ "esp:D34", "pot_soil:SIG", "green", [ "v-60", "h-90" ] ],
+    [ "esp:5V", "relay_pump:VCC", "red", [ "v-30", "h140" ] ],
+    [ "esp:GND.2", "relay_pump:GND", "black", [ "v-50", "h160" ] ],
+    [ "esp:D26", "relay_pump:IN", "blue", [ "v-20", "h120" ] ],
+    [ "esp:5V", "servo_valve:V+", "red", [ "v20", "h140" ] ],
+    [ "esp:GND.2", "servo_valve:GND", "black", [ "v40", "h160" ] ],
+    [ "esp:D18", "servo_valve:PWM", "orange", [ "v60", "h120" ] ],
+    [ "esp:D2", "r_mqtt:1", "green", [ "v20", "h-40" ] ],
+    [ "r_mqtt:2", "led_mqtt:A", "green", [ "v-20" ] ],
+    [ "led_mqtt:C", "esp:GND.1", "black", [ "v20", "h40" ] ]
+  ],
+  "dependencies": {}
+}
